@@ -94,5 +94,11 @@ async function main() {
 
     await runTest('Test 6: err list must contain items of same type.',
         '/sort', { items: bad_list, order: 'asc' });
+
+    await runTest('Test 7: err priority must be int or dec, even for a single item.',
+        '/priority', { priorityItems: [{ item: pets[0].item, priority: 'high' }], order: 'asc' });
+
+    await runTest('Test 8: err items must be Objects when the list contains null.',
+        '/sortObjects', { items: [...teammates, null], sortBy: 'name', order: 'asc' });
 }
 main();

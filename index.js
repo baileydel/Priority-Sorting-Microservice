@@ -13,7 +13,7 @@ app.use(express.json());
  * Sory by int, priority is expected to be an int or dec
  */
 app.post('/priority', (req, res) => {
-    const {priorityItems, order = 'asc'} = req.body;
+    const {priorityItems, order = 'asc'} = req.body ?? {};
 
     // priorityItems must be an Array
     if (!Array.isArray(priorityItems) || priorityItems.length == 0) {
@@ -23,9 +23,16 @@ app.post('/priority', (req, res) => {
     }
 
     // priorityItems must have "priority" field.
-    if (typeof priorityItems[0]["priority"] === 'undefined') {
+    if (priorityItems[0] == null || typeof priorityItems[0]["priority"] === 'undefined') {
         return res.status(400).json({
             error: 'list does not have "priority" field.'
+        })
+    }
+
+    //Priority must be int or dec. Checked before sorting so only one response is sent.
+    if (priorityItems.some((entry) => entry == null || typeof entry["priority"] != 'number')) {
+        return res.status(400).json({
+            error: "priority field must contain int or dec."
         })
     }
 
@@ -34,16 +41,7 @@ app.post('/priority', (req, res) => {
         const a_Field = a["priority"]
         const b_Field = b["priority"]
 
-        let result = undefined;
-
-        //Priority must be int or dec
-        if (typeof a_Field != 'number'){
-            return res.status(400).json({
-                error: "priority field must contain int or dec."
-            })
-        } else {
-            result = a_Field - b_Field;
-        }
+        const result = a_Field - b_Field;
 
         return order === 'desc' ? -result : result
     })
@@ -55,7 +53,7 @@ app.post('/priority', (req, res) => {
  * This is for sorting a plain list.
  */
 app.post('/sort', (req, res) => {
-    const {items, order ='asc'} = req.body;
+    const {items, order ='asc'} = req.body ?? {};
 
     // items must be an Array
     if (!Array.isArray(items) || items.length == 0) {
@@ -64,12 +62,16 @@ app.post('/sort', (req, res) => {
         })
     }
 
+    // Must contain items of same type. Checked before sorting so only one response is sent.
+    if (items.some((item) => typeof item != typeof items[0])) {
+        return res.status(400).json({
+            error: 'list must contain items of same type'
+        })
+    }
+
     const sorted = items.sort((a,b) => {
-        if (typeof a != typeof b){
-            return res.status(400).json({
-                error: 'list must contain items of same type'
-            })
-        }
+        let result = undefined;
+
         if (typeof a === 'number') {
             result = a - b;
         }
@@ -90,10 +92,17 @@ app.post('/sort', (req, res) => {
  * This is for sorting Object lists by one of the Objects fields.
  */
 app.post('/sortObjects', (req, res) => {
-    const {items, sortBy, order = 'asc'} = req.body;
+    const {items, sortBy, order = 'asc'} = req.body ?? {};
 
     // Item list must be an array only
     if (!Array.isArray(items) || items.length == 0) {
+        return res.status(400).json({
+            error: 'items must be an Array with Objects.'
+        });
+    }
+
+    // Every item in the list must be an Object
+    if (items.some((item) => item === null || typeof item !== 'object')) {
         return res.status(400).json({
             error: 'items must be an Array with Objects.'
         });
@@ -113,6 +122,13 @@ app.post('/sortObjects', (req, res) => {
         });
     }
 
+    // Must contain values of same type. Checked before sorting so only one response is sent.
+    if (items.some((item) => typeof item[sortBy] != typeof items[0][sortBy])) {
+        return res.status(400).json({
+            error: "Values being sorted must be of same type."
+        })
+    }
+
     // Sort function, comparing a to b
     // This can be made into a reusuable sorting function, and I recommend it.
     const sorted = [...items].sort((a, b) => {
@@ -121,12 +137,6 @@ app.post('/sortObjects', (req, res) => {
         const b_Field = b[sortBy];
 
         let result = undefined;
-        // Must contain values of same type
-        if (typeof a_Field != typeof b_Field) {
-            res.status(400).json({
-                error: "Values being sorted must be of same type."
-            })
-        }
         // For now only support Numbers, Dates, Strings
         if (typeof a_Field === 'number') {
             result = a_Field - b_Field;
