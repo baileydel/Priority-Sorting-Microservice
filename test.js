@@ -60,105 +60,39 @@ const bad_list = [3,"a", 5, "hello"]
 
 const PORT = 3000;
 
+async function runTest(label, route, body) {
+    console.log(label);
+    try {
+        const response = await fetch(`http://localhost:${PORT}${route}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+
+        console.log(await response.json());
+    }
+    catch (err) {
+        console.error('Test call failed:', err.message);
+    }
+}
+
 async function main() {
-    console.log("Test 1: sortObjects by tasksCompleted ascending.")
-    try {
-        const test1 = await fetch(`http://localhost:${PORT}/sortObjects`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                items: teammates,
-                sortBy: 'tasksCompleted',
-                order: 'asc'
-            })
-        });
+    await runTest('Test 1: sortObjects by tasksCompleted ascending.',
+        '/sortObjects', { items: teammates, sortBy: 'tasksCompleted', order: 'asc' });
 
-        console.log('ASC:', await test1.json());
-    } 
-    catch (err) {
-        console.error('Test call failed:', err.message);
-    }
+    await runTest('Test 2: sortObjects by non-existent field, error should be returned.',
+        '/sortObjects', { items: teammates, sortBy: 'thisFieldDoesNotExist', order: 'desc' });
 
-    console.log("Test 2: sortObjects by non-existent field, error should be returned.")
-    try {
-        const test2 = await fetch(`http://localhost:${PORT}/sortObjects`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                items: teammates,
-                sortBy: 'thisFieldDoesNotExist',
-                order: 'desc'
-            })
-        });
+    await runTest('Test 3: priority ascending',
+        '/priority', { priorityItems: pets, order: 'asc' });
 
-        console.log(await test2.json());
-    }
-    catch (err) {
-        console.error('Test call failed:', err.message);
-    }
-    console.log("Test 3: priority ascending")
-    try{
-        const test3 = await fetch(`http://localhost:${PORT}/priority`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                priorityItems: pets,
-                order: 'asc'
-            })
-        });
-        
-        console.log(await test3.json());
-    }
-    catch (err) {
-        console.error('Test call failed:', err.message)
-    }
-    console.log("Test 4: err list does not have priority field.")
-    try{
-        const test4 = await fetch(`http://localhost:${PORT}/priority`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                priorityItems: teammates,
-                order: 'asc'
-            })
-        });
-        
-        console.log(await test4.json());
-    }
-    catch (err) {
-        console.error('Test call failed:', err.message)
-    }
-    console.log("Test 5: sort list descending.")
-    try{
-        const test5 = await fetch(`http://localhost:${PORT}/sort`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                items: numbers,
-                order: 'desc'
-            })
-        });
-        
-        console.log(await test5.json());
-    }
-    catch (err) {
-        console.error('Test call failed:', err.message)
-    }
-    console.log("Test 6: err list must contain items of same type.")
-    try{
-        const test6 = await fetch(`http://localhost:${PORT}/sort`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                items: bad_list,
-                order: 'asc'
-            })
-        });
-        
-        console.log(await test6.json());
-    }
-    catch (err) {
-        console.error('Test call failed:', err.message)
-    }
+    await runTest('Test 4: err list does not have priority field.',
+        '/priority', { priorityItems: teammates, order: 'asc' });
+
+    await runTest('Test 5: sort list descending.',
+        '/sort', { items: numbers, order: 'desc' });
+
+    await runTest('Test 6: err list must contain items of same type.',
+        '/sort', { items: bad_list, order: 'asc' });
 }
 main();
